@@ -8,10 +8,9 @@ from datetime import datetime
 from typing import List
 
 from models import (
-    HomogenizeRequest,
-    HomogenizeResponse,
     HomogenizedDataPoint,
-    HistoryItem
+    HistoryItem,
+    RawDataPoint
 )
 from services.homogenization import homogenize
 
@@ -36,13 +35,37 @@ def add_to_history(input_data: List, output_data: List[HomogenizedDataPoint]) ->
     if len(history_storage) > 50:
         history_storage.pop(0)
 
-
-@router.post("/homogenize", response_model=HomogenizeResponse)
-async def homogenize_endpoint(request: HomogenizeRequest):
+@router.post("/homogenize", response_model=List[HomogenizedDataPoint])
+async def homogenize_endpoint(raw_data: List[RawDataPoint]):
     """
     Recibe una lista de datos crudos de la estación y devuelve los datos
     homogenizados a intervalos exactos de 5 minutos (cincominutales).
     """
+    try:
+        # Convertir los objetos Pydantic a diccionarios para el servicio
+        raw_data_dicts = [item.dict() for item in raw_data]
+        
+        # Ejecutar algoritmo de homogenización
+        homogenized = homogenize(raw_data_dicts)
+        
+        # Convertir resultado a objetos HomogenizedDataPoint
+        result_points = [HomogenizedDataPoint(**row) for row in homogenized]
+        
+        # Guardar en historial
+        add_to_history(raw_data, result_points)
+        
+        #return HomogenizeResponse(result=result_points)
+        return result_points
+
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error en homogenización: {str(e)}")
+
+""" @router.post("/homogenize", response_model=HomogenizeResponse)
+async def homogenize_endpoint(request: HomogenizeRequest):
+
+    Recibe una lista de datos crudos de la estación y devuelve los datos
+    homogenizados a intervalos exactos de 5 minutos (cincominutales).
+
     try:
         # Convertir los objetos Pydantic a diccionarios para el servicio
         raw_data_dicts = [item.dict() for item in request.data]
@@ -56,7 +79,8 @@ async def homogenize_endpoint(request: HomogenizeRequest):
         # Guardar en historial
         add_to_history(request.data, result_points)
         
-        return HomogenizeResponse(result=result_points)
+        #return HomogenizeResponse(result=result_points)
+        return result_points
     
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Error en homogenización: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Error en homogenización: {str(e)}") """

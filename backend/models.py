@@ -4,7 +4,9 @@ Utiliza Pydantic para validación y serialización.
 """
 
 from pydantic import BaseModel
-from typing import Optional, List
+from typing import Optional, List, Union, Literal
+
+NumericOrND = Union[float, Literal['ND']]
 
 
 class RawDataPoint(BaseModel):
@@ -14,15 +16,15 @@ class RawDataPoint(BaseModel):
     """
     Fecha: str                         # Formato "DD/MM/YYYY"
     Hora: str                          # Formato "HH:MM:SS"
-    temp: Optional[float] = None
-    vel_viento: Optional[float] = None
+    temp: Optional[NumericOrND] = None
+    vel_viento: Optional[NumericOrND] = None
     dir_viento: Optional[str] = None
     dir_rosa: Optional[str] = None
-    presion: Optional[float] = None
-    humedad: Optional[float] = None
-    ppt_cincom: Optional[float] = None
-    rad_solar: Optional[float] = None
-    evt_cincom: Optional[float] = None
+    presion: Optional[NumericOrND] = None
+    humedad: Optional[NumericOrND] = None
+    ppt_cincom: Optional[NumericOrND] = None
+    rad_solar: Optional[NumericOrND] = None
+    evt_cincom: Optional[NumericOrND] = None
 
 
 class HomogenizedDataPoint(BaseModel):
@@ -32,15 +34,15 @@ class HomogenizedDataPoint(BaseModel):
     """
     Fecha: str
     Hora: str
-    temp: Optional[float] = None
-    vel_viento: Optional[float] = None
+    temp: Optional[NumericOrND] = None
+    vel_viento: Optional[NumericOrND] = None
     dir_viento: Optional[str] = None
     dir_rosa: Optional[str] = None
-    presion: Optional[float] = None
-    humedad: Optional[float] = None
-    ppt_cincom: Optional[float] = None
-    rad_solar: Optional[float] = None
-    evt_cincom: Optional[float] = None
+    presion: Optional[NumericOrND] = None
+    humedad: Optional[NumericOrND] = None
+    ppt_cincom: Optional[NumericOrND] = None
+    rad_solar: Optional[NumericOrND] = None
+    evt_cincom: Optional[NumericOrND] = None
 
     class Config:
         # Permitir que los campos sean "ND" (string) aunque el tipo sea float/str

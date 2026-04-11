@@ -42,6 +42,19 @@ def _interpolate(t_target: datetime, t1: datetime, t2: datetime, v1: float, v2: 
     return v1 + fraction * (v2 - v1)
 
 
+def _is_valid_numeric(value: any) -> bool:
+    return value is not None and value != ND
+
+
+def _to_float(value: any) -> Optional[float]:
+    if not _is_valid_numeric(value):
+        return None
+    try:
+        return float(value)
+    except (ValueError, TypeError):
+        return None
+
+
 def _find_closest_data(
     target_time: datetime, 
     data_points: List[Dict], 
@@ -145,24 +158,27 @@ def homogenize(raw_data: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
             # Aplicar reglas según el tipo de columna
             if col in NUMERIC_COLUMNS:
                 # Reglas para variables numéricas
+                prev_value = _to_float(val_prev)
+                next_value = _to_float(val_next)
+
                 if (diff_prev is not None and diff_prev <= 5.0 and 
                     diff_next is not None and diff_next <= 5.0):
                     # Ambos dentro de 5 minutos: interpolar linealmente
-                    if val_prev is not None and val_next is not None:
+                    if prev_value is not None and next_value is not None:
                         new_row[col] = round(_interpolate(
                             current_target, prev['_dt'], nxt['_dt'], 
-                            float(val_prev), float(val_next)
+                            prev_value, next_value
                         ), 2)
                     else:
                         new_row[col] = ND
                 elif (diff_prev is not None and diff_prev < 2.5 and 
                       (diff_next is None or diff_next > 5.0)):
                     # Solo anterior válido y a menos de 2.5 min
-                    new_row[col] = val_prev if val_prev is not None else ND
+                    new_row[col] = val_prev if prev_value is not None else ND
                 elif (diff_next is not None and diff_next < 2.5 and 
                       (diff_prev is None or diff_prev > 5.0)):
                     # Solo posterior válido y a menos de 2.5 min
-                    new_row[col] = val_next if val_next is not None else ND
+                    new_row[col] = val_next if next_value is not None else ND
                 else:
                     new_row[col] = ND
             else:
