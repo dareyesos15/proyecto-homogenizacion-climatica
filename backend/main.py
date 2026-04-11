@@ -8,6 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 # Importar routers
 from routers import homogenize, history
+from db.database import init_db
 
 # Crear instancia de FastAPI
 app = FastAPI(
@@ -35,6 +36,11 @@ app.add_middleware(
 # Incluir routers
 app.include_router(homogenize.router, prefix="/api", tags=["Homogenización"])
 app.include_router(history.router, prefix="/api", tags=["Historial"])
+
+
+@app.on_event("startup")
+async def on_startup():
+    await init_db()
 
 
 @app.get("/", tags=["Root"])
