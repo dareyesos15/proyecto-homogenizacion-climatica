@@ -22,8 +22,8 @@
 }
 
 .data-table thead {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  color: white;
+  background: #1f2937;
+  color: #f8fafc;
   position: sticky;
   top: 0;
   z-index: 10;
@@ -37,8 +37,8 @@
 }
 
 .header-section {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  border-right: 1px solid rgba(255, 255, 255, 0.3);
+  background: #1f2937;
+  border-right: 1px solid rgba(255, 255, 255, 0.2);
 }
 
 .sub-header {

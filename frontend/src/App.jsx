@@ -66,7 +66,7 @@ function App() {
       </main>
 
       <footer className="App-footer">
-        <p>Sistema de Homogenización Climática - SIMAC 2025</p>
+        <p>Sistema de Homogenización Climática - SIMAC 2026</p>
       </footer>
     </div>
   );

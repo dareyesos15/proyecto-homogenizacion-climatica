@@ -29,7 +29,7 @@ const History = () => {
   return (
     <section className="history-section">
       <div className="history-header">
-        <h2>📜 Historial de Cálculos</h2>
+        <h2>Historial de Cálculos</h2>
         <div className="history-controls">
           <label htmlFor="limit-select">Mostrar últimos:</label>
           <select
@@ -44,7 +44,7 @@ const History = () => {
             <option value={50}>50 registros</option>
           </select>
           <button onClick={fetchHistory} className="refresh-btn">
-            🔄 Actualizar
+            Actualizar
           </button>
         </div>
       </div>
@@ -62,7 +62,7 @@ const History = () => {
             <div key={idx} className="history-item">
               <div className="item-header">
                 <span className="item-timestamp">
-                  📅 {new Date(item.timestamp).toLocaleString()}
+                  {new Date(item.timestamp).toLocaleString()}
                 </span>
                 <span className="item-stats">
                   Entrada: {item.input_count} | Salida: {item.output_count}

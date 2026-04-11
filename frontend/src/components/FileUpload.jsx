@@ -33,7 +33,7 @@ const FileUpload = ({ onDataLoaded }) => {
         style={{ display: 'none' }}
       />
       <button onClick={handleButtonClick} className="upload-button">
-        📁 Cargar archivo JSON
+        Cargar archivo JSON
       </button>
     </div>
   );
