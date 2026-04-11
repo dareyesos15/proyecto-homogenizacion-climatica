@@ -1,0 +1,89 @@
+services:
+  # Servicio de Base de Datos PostgreSQL
+  db-container:
+    image: postgres:16-alpine
+    container_name: db-container
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_NAME:-simac}
+      POSTGRES_USER: ${DB_USER:-usuario_simac}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-simac}
+      POSTGRES_INITDB_ARGS: "--encoding=UTF8 --locale=en_US.UTF-8"
+    ports:
+      - "5432:5432"
+    volumes:
+      # Volumen de persistencia de datos
+      - postgres_data:/var/lib/postgresql/data
+      # Script de inicialización (opcional)
+      # - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql
+    networks:
+      - app-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-usuario_simac} -d ${DB_NAME:-simac}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Servicio Backend (FastAPI)
+  backend-container:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: backend-container
+    restart: unless-stopped
+    depends_on:
+      db-container:
+        condition: service_healthy
+    environment:
+      # Cargar variables de entorno desde el archivo .env.docker
+      - DATABASE_URL=postgresql+asyncpg://${DB_USER:-usuario_simac}:${DB_PASSWORD:-simac}@db-container:5432/${DB_NAME:-simac}
+      - DB_HOST=db-container
+      - DB_PORT=5432
+      - DB_NAME=${DB_NAME:-simac}
+      - DB_USER=${DB_USER:-usuario_simac}
+      - DB_PASSWORD=${DB_PASSWORD:-simac}
+    ports:
+      - "8000:8000"
+    volumes:
+      # Volumen para archivos de caché (opcional)
+      - backend_cache:/app/.cache
+    networks:
+      - app-network
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/')"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 5s
+
+  # Servicio Frontend (Nginx)
+  frontend-container:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: frontend-container
+    restart: unless-stopped
+    depends_on:
+      - backend-container
+    ports:
+      - "80:80"
+    networks:
+      - app-network
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 5s
+
+# Volúmenes para persistencia de datos
+volumes:
+  postgres_data:
+    driver: local
+  backend_cache:
+    driver: local
+
+# Red personalizada para comunicación entre contenedores
+networks:
+  app-network:
+    driver: bridge
