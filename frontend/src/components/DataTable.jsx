@@ -1,42 +1,105 @@
 import React, { useMemo } from 'react';
 import '../styles/DataTable.css';
 
-const DataTable = ({ originalData, homogenizedData }) => {
-  // Combinar datos originales y homogenizados para la tabla comparativa
-  const tableData = useMemo(() => {
-    // Tomar todos los registros homogenizados para mostrar la serie completa
-    return homogenizedData.map(homRow => {
-      const origRow = originalData.find(
-        d => d.Fecha === homRow.Fecha && d.Hora === homRow.Hora
-      );
+const DataTable = ({ originalData = [], homogenizedData = [] }) => {
+  // Variables a mostrar en la tabla
+  const variables = [
+    'temp',
+    'vel_viento',
+    'dir_viento',
+    'dir_rosa',
+    'presión',
+    'humedad',
+    'ppt_cincom',
+    'rad_solar',
+    'evt_cincom'
+  ];
 
-      return {
-        Fecha: homRow.Fecha,
-        Hora: homRow.Hora,
-        // Temperatura
-        temp_original: origRow?.temp || 'N/A',
-        temp_homogenizado: homRow.temp,
-        // Velocidad del viento
-        vel_viento_original: origRow?.vel_viento || 'N/A',
-        vel_viento_homogenizado: homRow.vel_viento,
-        // Dirección del viento
-        dir_viento_original: origRow?.dir_viento || 'N/A',
-        dir_viento_homogenizado: homRow.dir_viento,
-        // Presión
-        presion_original: origRow?.presion || 'N/A',
-        presion_homogenizado: homRow.presion,
-        // Humedad
-        humedad_original: origRow?.humedad || 'N/A',
-        humedad_homogenizado: homRow.humedad,
-        // PPT Cincominutal
-        ppt_cincom_original: origRow?.ppt_cincom || 'N/A',
-        ppt_cincom_homogenizado: homRow.ppt_cincom,
-      };
-    });
+  // Etiquetas amigables para las variables
+  const labels = {
+    temp: 'Temperatura (°C)',
+    vel_viento: 'Vel. Viento (m/s)',
+    dir_viento: 'Dir. Viento (°)',
+    dir_rosa: 'Dir. Rosa',
+    presión: 'Presión (hPa)',
+    humedad: 'Humedad (%)',
+    ppt_cincom: 'Precipitación',
+    rad_solar: 'Radiación Solar',
+    evt_cincom: 'Evapotranspiración'
+  };
+
+  // Combinar datos originales y homogenizados por fecha y hora
+  const mergedData = useMemo(() => {
+    return homogenizedData.map((homog, index) => ({
+      homogenized: homog,
+      original: originalData[index] || {}
+    }));
   }, [originalData, homogenizedData]);
 
-  if (tableData.length === 0) {
-    return <div className="data-table-empty">No hay datos para mostrar</div>;
+  // Obtener valor seguro de un objeto (soporta múltiples casos de nombres de campo)
+  const getValue = (obj, key, defaultValue = 'ND') => {
+    if (!obj) return defaultValue;
+    
+    // Intentar múltiples variaciones del nombre de la clave
+    const variations = [
+      key,
+      key.charAt(0).toUpperCase() + key.slice(1),
+    ];
+    
+    for (let variation of variations) {
+      const value = obj[variation];
+      if (value !== null && value !== undefined) {
+        return formatValue(value);
+      }
+    }
+    
+    return defaultValue;
+  };
+
+  // Formatear valor numérico
+  const formatValue = (value) => {
+    if (value === null || value === undefined) return 'ND';
+    if (typeof value === 'number') {
+      // Redondear a 2 decimales pero mantener la precisión
+      return parseFloat(value.toFixed(2));
+    }
+    return value;
+  };
+
+  // Obtener fecha de un registro
+  const getDate = (obj) => {
+    if (!obj) return '';
+    return obj['Fecha'] || obj['fecha'] || obj['date'] || obj['Date'] || '';
+  };
+
+  // Obtener hora de un registro
+  const getTime = (obj) => {
+    if (!obj) return '';
+    return obj['Hora'] || obj['hora'] || obj['time'] || obj['Time'] || '';
+  };
+
+  // Comparar valores para resaltar diferencias
+  const isDifferent = (original, homogenized) => {
+    if (!original || !homogenized) return false;
+    if (original === 'ND' || homogenized === 'ND') return original !== homogenized;
+    
+    const origVal = parseFloat(original);
+    const homogVal = parseFloat(homogenized);
+    
+    if (isNaN(origVal) || isNaN(homogVal)) return false;
+    return Math.abs(origVal - homogVal) > 0.01;
+  };
+
+  if (mergedData.length === 0) {
+    return (
+      <div className="data-table-container">
+        <div className="table-wrapper">
+          <p style={{ padding: '20px', textAlign: 'center', color: '#999' }}>
+            No hay datos disponibles. Carga un archivo JSON para visualizar los datos.
+          </p>
+        </div>
+      </div>
+    );
   }
 
   return (
@@ -45,108 +108,72 @@ const DataTable = ({ originalData, homogenizedData }) => {
         <table className="data-table">
           <thead>
             <tr>
-              <th colSpan="2" className="header-section">Fecha y Hora</th>
-              <th colSpan="2" className="header-section">Temperatura (°C)</th>
-              <th colSpan="2" className="header-section">Vel. Viento (m/s)</th>
-              <th colSpan="2" className="header-section">Dir. Viento</th>
-              <th colSpan="2" className="header-section">Presión (mb)</th>
-              <th colSpan="2" className="header-section">Humedad (%)</th>
-              <th colSpan="2" className="header-section">PPT Cincominuto</th>
+              <th colSpan="2" className="header-section">
+                Fecha / Hora
+              </th>
+              {variables.map((variable) => (
+                <th key={`${variable}-header`} colSpan="2" className="header-section">
+                  {labels[variable]}
+                </th>
+              ))}
             </tr>
             <tr>
-              <th>Fecha</th>
-              <th>Hora</th>
-              <th className="sub-header original">Original</th>
-              <th className="sub-header homogenized">Homogenizado</th>
-              <th className="sub-header original">Original</th>
-              <th className="sub-header homogenized">Homogenizado</th>
-              <th className="sub-header original">Original</th>
-              <th className="sub-header homogenized">Homogenizado</th>
-              <th className="sub-header original">Original</th>
-              <th className="sub-header homogenized">Homogenizado</th>
-              <th className="sub-header original">Original</th>
-              <th className="sub-header homogenized">Homogenizado</th>
-              <th className="sub-header original">Original</th>
-              <th className="sub-header homogenized">Homogenizado</th>
+              <th className="sub-header">Fecha</th>
+              <th className="sub-header">Hora</th>
+              {variables.map((variable) => (
+                <React.Fragment key={`${variable}-subheader`}>
+                  <th className="sub-header original">Original</th>
+                  <th className="sub-header homogenized">Homogenizado</th>
+                </React.Fragment>
+              ))}
             </tr>
           </thead>
           <tbody>
-            {tableData.map((row, idx) => (
-              <tr key={idx}>
-                <td className="date-col">{row.Fecha}</td>
-                <td className="time-col">{row.Hora}</td>
-                
-                {/* Temperatura */}
-                <td className="cell original">
-                  {formatValue(row.temp_original)}
-                </td>
-                <td className="cell homogenized">
-                  {formatValue(row.temp_homogenizado)}
-                </td>
-                
-                {/* Velocidad Viento */}
-                <td className="cell original">
-                  {formatValue(row.vel_viento_original)}
-                </td>
-                <td className="cell homogenized">
-                  {formatValue(row.vel_viento_homogenizado)}
-                </td>
-                
-                {/* Dirección Viento */}
-                <td className="cell original">
-                  {formatValue(row.dir_viento_original)}
-                </td>
-                <td className="cell homogenized">
-                  {formatValue(row.dir_viento_homogenizado)}
-                </td>
-                
-                {/* Presión */}
-                <td className="cell original">
-                  {formatValue(row.presion_original)}
-                </td>
-                <td className="cell homogenized">
-                  {formatValue(row.presion_homogenizado)}
-                </td>
-                
-                {/* Humedad */}
-                <td className="cell original">
-                  {formatValue(row.humedad_original)}
-                </td>
-                <td className="cell homogenized">
-                  {formatValue(row.humedad_homogenizado)}
-                </td>
-                
-                {/* PPT Cincominutal */}
-                <td className="cell original">
-                  {formatValue(row.ppt_cincom_original)}
-                </td>
-                <td className="cell homogenized">
-                  {formatValue(row.ppt_cincom_homogenizado)}
-                </td>
-              </tr>
-            ))}
+            {mergedData.map((row, rowIndex) => {
+              const homogData = row.homogenized;
+              const origData = row.original;
+              const fecha = getDate(homogData);
+              const hora = getTime(homogData);
+
+              return (
+                <tr key={rowIndex}>
+                  <td className="date-col">{fecha}</td>
+                  <td className="time-col">{hora}</td>
+
+                  {variables.map((variable) => {
+                    const origValue = getValue(origData, variable);
+                    const homogValue = getValue(homogData, variable);
+                    const isDiff = isDifferent(origValue, homogValue);
+
+                    return (
+                      <React.Fragment key={`${rowIndex}-${variable}`}>
+                        <td
+                          style={{
+                            backgroundColor: isDiff ? 'rgba(255, 193, 7, 0.1)' : 'transparent',
+                            fontWeight: isDiff ? '600' : 'normal'
+                          }}
+                        >
+                          {origValue}
+                        </td>
+                        <td
+                          style={{
+                            backgroundColor: isDiff ? 'rgba(76, 175, 80, 0.1)' : 'transparent',
+                            fontWeight: isDiff ? '600' : 'normal'
+                          }}
+                        >
+                          {homogValue}
+                        </td>
+                      </React.Fragment>
+                    );
+                  })}
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       </div>
     </div>
   );
-};
-
-// Función auxiliar para formatear valores
-const formatValue = (value) => {
-  if (value === 'ND' || value === 'N/A') {
-    return <span className="nd-value">{value}</span>;
-  }
-  if (typeof value === 'number') {
-    return value.toFixed(2);
-  }
-  if (typeof value === 'string') {
-    const num = parseFloat(value);
-    if (!isNaN(num)) {
-      return num.toFixed(2);
-    }
-  }
-  return value;
 };
 
 export default DataTable;
